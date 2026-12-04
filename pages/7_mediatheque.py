@@ -266,8 +266,8 @@ st.markdown(
 )
 
 
-col1, col2, col3, col4, col5 = st.columns(
-    [1.3, 1.2, 1, 1.2, 2]
+col1, col2, col3, col4, col5, col6 = st.columns(
+    [1.2, 1.1, 0.9, 1.1, 0.9, 2]
 )
 
 with col1:
@@ -320,6 +320,21 @@ with col4:
 
 with col5:
 
+    annees_disponibles = sorted(
+        df_affiches["date_affichage"]
+        .dropna()
+        .dt.year
+        .unique(),
+        reverse=True
+    )
+
+    annee_selectionnee = st.selectbox(
+        "Année",
+        ["Toutes"] + annees_disponibles
+    )
+
+with col6:
+
     recherche = st.text_input(
         "Rechercher",
         placeholder="Titre d'un film, d'une série ou d'un documentaire..."
@@ -344,6 +359,12 @@ if statut_selectionne != "Tous":
 
     df_filtre = df_filtre[
         df_filtre["statut_libelle"] == statut_selectionne
+    ]
+# Filtre par année de visionnage
+if annee_selectionnee != "Toutes":
+
+    df_filtre = df_filtre[
+        df_filtre["date_affichage"].dt.year == annee_selectionnee
     ]
 
 # Recherche par titre
