@@ -24,7 +24,6 @@ def get_drive_service():
     return service
 
 
-@st.cache_data
 def load_excel_from_drive(
     file_id,
     sheet_name
