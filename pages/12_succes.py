@@ -41,7 +41,7 @@ def get_sheet_succes():
 
     client = gspread.authorize(credentials)
 
-    return client.open_by_key(SHEET_ID_SUCCES).objectif
+    return client.open_by_key(SHEET_ID_SUCCES).sheet1
 
 
 @st.cache_data(ttl=300)
