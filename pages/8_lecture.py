@@ -20,7 +20,7 @@ st.title("📚 Bibliothèque")
 
 livres = load_babelio().copy()
 
-
+st.dataframe(livres, use_container_width=True)
 # =====================
 # Préparation des données
 # =====================
