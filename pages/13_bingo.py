@@ -112,6 +112,111 @@ tableau = tableau[COLONNES_ATTENDUES].copy()
 
 
 # --------------------------------------------------
+# FILTRES ANNÉE ET TYPE
+# --------------------------------------------------
+
+col_annee, col_type = st.columns(2)
+
+
+# Années disponibles
+
+annees_disponibles = sorted(
+    pd.to_numeric(
+        tableau["Année"],
+        errors="coerce"
+    )
+    .dropna()
+    .astype(int)
+    .unique()
+    .tolist(),
+    reverse=True
+)
+
+
+# Types disponibles
+
+types_disponibles = sorted(
+    tableau["Type"]
+    .dropna()
+    .astype(str)
+    .str.strip()
+    .loc[lambda s: s != ""]
+    .unique()
+    .tolist(),
+    key=str.casefold
+)
+
+
+# Vérification des données disponibles
+
+if not annees_disponibles:
+
+    st.warning("Aucune année disponible dans le Bingo.")
+    st.stop()
+
+if not types_disponibles:
+
+    st.warning("Aucun type disponible dans le Bingo.")
+    st.stop()
+
+
+# Sélection de l'année
+
+with col_annee:
+
+    index_annee = (
+        annees_disponibles.index(2027)
+        if 2027 in annees_disponibles
+        else 0
+    )
+
+    annee_selectionnee = st.selectbox(
+        "Année",
+        options=annees_disponibles,
+        index=index_annee
+    )
+
+
+# Sélection du type
+
+with col_type:
+
+    index_type = next(
+        (
+            i
+            for i, t in enumerate(types_disponibles)
+            if t.casefold() == "Livres"
+        ),
+        0
+    )
+
+    type_selectionne = st.selectbox(
+        "Type",
+        options=types_disponibles,
+        index=index_type
+    )
+
+
+# --------------------------------------------------
+# APPLICATION DES FILTRES
+# --------------------------------------------------
+
+tableau = tableau[
+    (
+        pd.to_numeric(
+            tableau["Année"],
+            errors="coerce"
+        ) == annee_selectionnee
+    )
+    &
+    (
+        tableau["Type"].astype(str).str.strip()
+        == type_selectionne
+    )
+].copy()
+
+
+# --------------------------------------------------
 # CONVERSION DES DATES
 # --------------------------------------------------
 
@@ -452,8 +557,10 @@ html, body {{
 nb_elements = len(tableau)
 
 st.caption(
-    f"{nb_elements} case(s) dans le Bingo"
+    f"{nb_elements} case(s) affichée(s) "
+    f"pour {type_selectionne} – {annee_selectionnee}"
 )
+
 
 if nb_elements > 0:
 
@@ -471,7 +578,9 @@ else:
 
     hauteur = 100
 
-    st.info("Aucune case à afficher.")
+    st.info(
+        "Aucune case ne correspond à ces filtres."
+    )
 
 
 components.html(
