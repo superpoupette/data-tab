@@ -104,9 +104,6 @@ if colonnes_manquantes:
 
 st.title("Bingo")
 
-st.markdown(
-    f"**Nombre de cases :** {len(tableau)}"
-)
 
 st.dataframe(
     tableau[COLONNES_ATTENDUES],
