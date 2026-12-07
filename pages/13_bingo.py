@@ -185,7 +185,7 @@ with col_type:
         (
             i
             for i, t in enumerate(types_disponibles)
-            if t.casefold() == "Livres"
+            if t.casefold() == "livres"
         ),
         0
     )
@@ -264,7 +264,7 @@ cartes_html = ""
 for _, element in tableau.iterrows():
 
     # ----------------------------------
-    # IMAGE
+    # IMAGE : URL EXTERNE
     # ----------------------------------
 
     image = element.get("Image", "")
@@ -281,7 +281,7 @@ for _, element in tableau.iterrows():
                 src="{image_url}"
                 class="bingo-image"
                 loading="lazy"
-                alt="Image du bingo"
+                alt="Couverture ou affiche"
             >
         """
 
@@ -398,20 +398,24 @@ html, body {{
 
 
 /* ==========================
-   ZONE IMAGE
+   ZONE IMAGE PORTRAIT
    ========================== */
 
 .bingo-zone-image {{
 
     width: 100%;
 
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 2 / 3;
 
     overflow: hidden;
 
     border-radius: 8px;
+
+    background-color: rgba(128,128,128,0.18);
 }}
 
+
+/* Image chargée depuis une URL */
 
 .bingo-image {{
 
@@ -420,7 +424,7 @@ html, body {{
     width: 100%;
     height: 100%;
 
-    object-fit: cover;
+    object-fit: contain;
 
     border-radius: 8px;
 }}
@@ -530,7 +534,6 @@ html, body {{
 
 }}
 
-
 </style>
 
 </head>
@@ -564,14 +567,11 @@ st.caption(
 
 if nb_elements > 0:
 
-    # Calcul sur 3 colonnes pour éviter
-    # que les dernières lignes soient coupées sur mobile
-
     nb_lignes_mobile = (nb_elements + 2) // 3
 
     hauteur = max(
         300,
-        nb_lignes_mobile * 240 + 50
+        nb_lignes_mobile * 300 + 50
     )
 
 else:
