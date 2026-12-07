@@ -102,7 +102,7 @@ if colonnes_manquantes:
 # Affichage du Bingo
 # --------------------------------------------------
 
-st.title("🎯 Bingo")
+st.title("Bingo")
 
 st.markdown(
     f"**Nombre de cases :** {len(tableau)}"
