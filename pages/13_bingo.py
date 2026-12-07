@@ -1,12 +1,16 @@
+
 import gspread
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
+import html
 
+from datetime import date, datetime
 from google.oauth2.service_account import Credentials
 
 
 # --------------------------------------------------
-# Configuration générale
+# CONFIGURATION GÉNÉRALE
 # --------------------------------------------------
 
 st.set_page_config(
@@ -15,9 +19,11 @@ st.set_page_config(
     layout="wide"
 )
 
+st.title("Bingo")
+
 
 # --------------------------------------------------
-# Configuration Google Sheets
+# CONFIGURATION GOOGLE SHEETS
 # --------------------------------------------------
 
 SHEET_ID_SUCCES = "1rec6RNx7eViF3XxYovrVdGmsu22PXP0GoLDNVc0JNJg"
@@ -51,7 +57,7 @@ def load_bingo_google_sheet():
 
 
 # --------------------------------------------------
-# Chargement des données
+# CHARGEMENT DES DONNÉES
 # --------------------------------------------------
 
 try:
@@ -68,7 +74,7 @@ except Exception as erreur:
 
 
 # --------------------------------------------------
-# Vérification des colonnes
+# VÉRIFICATION DES COLONNES
 # --------------------------------------------------
 
 COLONNES_ATTENDUES = [
@@ -99,14 +105,377 @@ if colonnes_manquantes:
 
 
 # --------------------------------------------------
-# Affichage du Bingo
+# PRÉPARATION DES DONNÉES
 # --------------------------------------------------
 
-st.title("Bingo")
+tableau = tableau[COLONNES_ATTENDUES].copy()
 
 
-st.dataframe(
-    tableau[COLONNES_ATTENDUES],
-    use_container_width=True,
-    hide_index=True
+# --------------------------------------------------
+# CONVERSION DES DATES
+# --------------------------------------------------
+
+def afficher_date(valeur):
+
+    if valeur is None:
+        return ""
+
+    try:
+
+        if pd.isna(valeur):
+            return ""
+
+    except (TypeError, ValueError):
+        return ""
+
+    if isinstance(valeur, (datetime, date)):
+
+        return valeur.strftime("%d/%m/%Y")
+
+    valeur = str(valeur).strip()
+
+    if not valeur:
+        return ""
+
+    date_convertie = pd.to_datetime(
+        valeur,
+        dayfirst=True,
+        errors="coerce"
+    )
+
+    if pd.notna(date_convertie):
+
+        return date_convertie.strftime("%d/%m/%Y")
+
+    return valeur
+
+
+# --------------------------------------------------
+# CONSTRUCTION DE LA GRILLE
+# --------------------------------------------------
+
+cartes_html = ""
+
+for _, element in tableau.iterrows():
+
+    # ----------------------------------
+    # IMAGE
+    # ----------------------------------
+
+    image = element.get("Image", "")
+
+    if pd.notna(image) and str(image).strip():
+
+        image_url = html.escape(
+            str(image).strip(),
+            quote=True
+        )
+
+        image_html = f"""
+            <img
+                src="{image_url}"
+                class="bingo-image"
+                loading="lazy"
+                alt="Image du bingo"
+            >
+        """
+
+    else:
+
+        image_html = """
+            <div class="bingo-image-absente"></div>
+        """
+
+
+    # ----------------------------------
+    # CASE
+    # ----------------------------------
+
+    texte_case = element.get("Case", "")
+
+    if pd.isna(texte_case):
+        texte_case = ""
+
+    texte_case = html.escape(
+        str(texte_case).strip()
+    )
+
+
+    # ----------------------------------
+    # DATE
+    # ----------------------------------
+
+    date_affichee = html.escape(
+        afficher_date(element.get("Date"))
+    )
+
+
+    # ----------------------------------
+    # CARTE COMPLÈTE
+    # ----------------------------------
+
+    cartes_html += f"""
+        <div class="bingo-carte">
+
+            <div class="bingo-zone-image">
+                {image_html}
+            </div>
+
+            <div class="bingo-case">
+                {texte_case}
+            </div>
+
+            <div class="bingo-date">
+                {date_affichee}
+            </div>
+
+        </div>
+    """
+
+
+# --------------------------------------------------
+# HTML ET CSS RESPONSIVES
+# --------------------------------------------------
+
+html_page = f"""
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+
+* {{
+    box-sizing: border-box;
+}}
+
+html, body {{
+
+    margin: 0;
+    padding: 0;
+
+    background: transparent;
+
+    font-family: sans-serif;
+}}
+
+
+/* ==========================
+   GRILLE
+   ========================== */
+
+.bingo-grille {{
+
+    display: grid;
+
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+
+    gap: 20px 12px;
+
+    width: 100%;
+}}
+
+
+/* ==========================
+   CARTE
+   ========================== */
+
+.bingo-carte {{
+
+    min-width: 0;
+
+    text-align: center;
+
+    overflow: hidden;
+}}
+
+
+/* ==========================
+   ZONE IMAGE
+   ========================== */
+
+.bingo-zone-image {{
+
+    width: 100%;
+
+    aspect-ratio: 1 / 1;
+
+    overflow: hidden;
+
+    border-radius: 8px;
+}}
+
+
+.bingo-image {{
+
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+
+    border-radius: 8px;
+}}
+
+
+/* Image absente */
+
+.bingo-image-absente {{
+
+    width: 100%;
+    height: 100%;
+
+    background-color: rgba(128,128,128,0.18);
+
+    border-radius: 8px;
+}}
+
+
+/* ==========================
+   TEXTE CASE
+   ========================== */
+
+.bingo-case {{
+
+    color: white;
+
+    text-align: center;
+
+    font-size: 13px;
+
+    font-weight: 600;
+
+    line-height: 1.3;
+
+    margin-top: 6px;
+
+    min-height: 34px;
+
+    overflow-wrap: anywhere;
+}}
+
+
+/* ==========================
+   DATE
+   ========================== */
+
+.bingo-date {{
+
+    color: white;
+
+    opacity: 0.75;
+
+    text-align: center;
+
+    font-size: 11px;
+
+    line-height: 1.2;
+
+    margin-top: 4px;
+
+    min-height: 16px;
+
+    overflow-wrap: anywhere;
+}}
+
+
+/* ==========================
+   TABLETTE
+   ========================== */
+
+@media (max-width: 900px) {{
+
+    .bingo-grille {{
+
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    }}
+
+}}
+
+
+/* ==========================
+   TÉLÉPHONE
+   ========================== */
+
+@media (max-width: 600px) {{
+
+    .bingo-grille {{
+
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+
+        gap: 16px 8px;
+
+    }}
+
+    .bingo-case {{
+
+        font-size: 12px;
+
+    }}
+
+    .bingo-date {{
+
+        font-size: 10px;
+
+    }}
+
+}}
+
+
+</style>
+
+</head>
+
+
+<body>
+
+<div class="bingo-grille">
+
+    {cartes_html}
+
+</div>
+
+</body>
+
+</html>
+"""
+
+
+# --------------------------------------------------
+# AFFICHAGE
+# --------------------------------------------------
+
+nb_elements = len(tableau)
+
+st.caption(
+    f"{nb_elements} case(s) dans le Bingo"
+)
+
+if nb_elements > 0:
+
+    # Calcul sur 3 colonnes pour éviter
+    # que les dernières lignes soient coupées sur mobile
+
+    nb_lignes_mobile = (nb_elements + 2) // 3
+
+    hauteur = max(
+        300,
+        nb_lignes_mobile * 240 + 50
+    )
+
+else:
+
+    hauteur = 100
+
+    st.info("Aucune case à afficher.")
+
+
+components.html(
+    html_page,
+    height=hauteur,
+    scrolling=False
 )
