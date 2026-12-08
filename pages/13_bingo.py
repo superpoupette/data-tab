@@ -334,7 +334,7 @@ for _, element in tableau.iterrows():
         """
 
 
-        # ----------------------------------
+    # ----------------------------------
     # CASE
     # ----------------------------------
 
@@ -567,11 +567,13 @@ html, body {{
 
     overflow-wrap: anywhere;
 }}
+
+
 /* ==========================
    TITRE - AUTEUR
    ========================== */
 
-.bingo-titre-auteur {
+.bingo-titre-auteur {{
 
     color: white;
 
@@ -586,7 +588,8 @@ html, body {{
     margin-top: 3px;
 
     overflow-wrap: anywhere;
-}
+}}
+
 
 /* ==========================
    DATE
@@ -644,6 +647,12 @@ html, body {{
     .bingo-case {{
 
         font-size: 12px;
+
+    }}
+
+    .bingo-titre-auteur {{
+
+        font-size: 11px;
 
     }}
 
