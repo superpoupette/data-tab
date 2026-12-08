@@ -255,6 +255,21 @@ def afficher_date(valeur):
     return valeur
 
 
+def obtenir_url_image(image):
+    if pd.isna(image):
+        return ""
+
+    image = str(image).strip()
+
+    if not image:
+        return ""
+
+    # Chemin relatif TMDB (affiches de films)
+    if image.startswith("/"):
+        return "https://image.tmdb.org/t/p/w500" + image
+
+    # URL complète (Spotify, Babelio, etc.)
+    return image
 # --------------------------------------------------
 # CONSTRUCTION DE LA GRILLE
 # --------------------------------------------------
@@ -267,7 +282,7 @@ for _, element in tableau.iterrows():
     # IMAGE : URL EXTERNE
     # ----------------------------------
 
-    image = element.get("Image", "")
+    image_url = obtenir_url_image(element.get("Image", ""))
 
     if pd.notna(image) and str(image).strip():
 
