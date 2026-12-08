@@ -278,16 +278,17 @@ cartes_html = ""
 
 for _, element in tableau.iterrows():
 
+    
     # ----------------------------------
-    # IMAGE : URL EXTERNE
+    # IMAGE : URL EXTERNE OU CHEMIN TMDB
     # ----------------------------------
 
     image_url = obtenir_url_image(element.get("Image", ""))
 
-    if pd.notna(image) and str(image).strip():
+    if image_url:
 
         image_url = html.escape(
-            str(image).strip(),
+            image_url,
             quote=True
         )
 
@@ -305,6 +306,7 @@ for _, element in tableau.iterrows():
         image_html = """
             <div class="bingo-image-absente"></div>
         """
+
 
 
     # ----------------------------------
