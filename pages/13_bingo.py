@@ -255,7 +255,12 @@ def afficher_date(valeur):
     return valeur
 
 
+# --------------------------------------------------
+# CONVERSION DES URLS D'IMAGES
+# --------------------------------------------------
+
 def obtenir_url_image(image):
+
     if pd.isna(image):
         return ""
 
@@ -270,6 +275,8 @@ def obtenir_url_image(image):
 
     # URL complète (Spotify, Babelio, etc.)
     return image
+
+
 # --------------------------------------------------
 # CONSTRUCTION DE LA GRILLE
 # --------------------------------------------------
@@ -278,12 +285,31 @@ cartes_html = ""
 
 for _, element in tableau.iterrows():
 
-    
     # ----------------------------------
     # IMAGE : URL EXTERNE OU CHEMIN TMDB
     # ----------------------------------
 
-    image_url = obtenir_url_image(element.get("Image", ""))
+    image_url = obtenir_url_image(
+        element.get("Image", "")
+    )
+
+    # Choix du format selon le type
+
+    type_contenu = str(
+        element.get("Type", "")
+    ).strip().casefold()
+
+    if type_contenu == "livres":
+
+        classe_image = "bingo-image-livre"
+
+    elif type_contenu == "albums":
+
+        classe_image = "bingo-image-album"
+
+    else:
+
+        classe_image = "bingo-image-film"
 
     if image_url:
 
@@ -295,7 +321,7 @@ for _, element in tableau.iterrows():
         image_html = f"""
             <img
                 src="{image_url}"
-                class="bingo-image"
+                class="bingo-image {classe_image}"
                 loading="lazy"
                 alt="Couverture ou affiche"
             >
@@ -303,10 +329,9 @@ for _, element in tableau.iterrows():
 
     else:
 
-        image_html = """
-            <div class="bingo-image-absente"></div>
+        image_html = f"""
+            <div class="bingo-image-absente {classe_image}"></div>
         """
-
 
 
     # ----------------------------------
@@ -339,7 +364,7 @@ for _, element in tableau.iterrows():
     cartes_html += f"""
         <div class="bingo-carte">
 
-            <div class="bingo-zone-image">
+            <div class="bingo-zone-image {classe_image}-zone">
                 {image_html}
             </div>
 
@@ -415,14 +440,41 @@ html, body {{
 
 
 /* ==========================
-   ZONE IMAGE PORTRAIT
+   ZONE IMAGE
    ========================== */
+
+/* Films : format portrait actuel */
+
+.bingo-zone-image.bingo-image-film-zone {{
+
+    aspect-ratio: 2 / 3;
+
+}}
+
+
+/* Livres : légèrement moins haut */
+
+.bingo-zone-image.bingo-image-livre-zone {{
+
+    aspect-ratio: 2 / 2.7;
+
+}}
+
+
+/* Albums : format carré */
+
+.bingo-zone-image.bingo-image-album-zone {{
+
+    aspect-ratio: 1 / 1;
+
+}}
+
+
+/* Style commun de la zone image */
 
 .bingo-zone-image {{
 
     width: 100%;
-
-    aspect-ratio: 2 / 3;
 
     overflow: hidden;
 
@@ -432,7 +484,9 @@ html, body {{
 }}
 
 
-/* Image chargée depuis une URL */
+/* ==========================
+   IMAGES
+   ========================== */
 
 .bingo-image {{
 
