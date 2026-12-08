@@ -334,7 +334,7 @@ for _, element in tableau.iterrows():
         """
 
 
-    # ----------------------------------
+        # ----------------------------------
     # CASE
     # ----------------------------------
 
@@ -346,6 +346,33 @@ for _, element in tableau.iterrows():
     texte_case = html.escape(
         str(texte_case).strip()
     )
+
+
+    # ----------------------------------
+    # TITRE - AUTEUR
+    # ----------------------------------
+
+    titre = element.get("Titre", "")
+
+    if pd.isna(titre):
+        titre = ""
+
+    titre = str(titre).strip()
+
+    auteur = element.get("Auteur", "")
+
+    if pd.isna(auteur):
+        auteur = ""
+
+    auteur = str(auteur).strip()
+
+    titre_auteur = " – ".join(
+        valeur
+        for valeur in [titre, auteur]
+        if valeur
+    )
+
+    titre_auteur = html.escape(titre_auteur)
 
 
     # ----------------------------------
@@ -370,6 +397,10 @@ for _, element in tableau.iterrows():
 
             <div class="bingo-case">
                 {texte_case}
+            </div>
+
+            <div class="bingo-titre-auteur">
+                {titre_auteur}
             </div>
 
             <div class="bingo-date">
@@ -536,7 +567,26 @@ html, body {{
 
     overflow-wrap: anywhere;
 }}
+/* ==========================
+   TITRE - AUTEUR
+   ========================== */
 
+.bingo-titre-auteur {
+
+    color: white;
+
+    text-align: center;
+
+    font-size: 12px;
+
+    font-weight: 400;
+
+    line-height: 1.3;
+
+    margin-top: 3px;
+
+    overflow-wrap: anywhere;
+}
 
 /* ==========================
    DATE
