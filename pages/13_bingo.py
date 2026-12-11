@@ -1,10 +1,12 @@
-
 import gspread
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 import html
+import base64
+import mimetypes
 
+from pathlib import Path
 from datetime import date, datetime
 from google.oauth2.service_account import Credentials
 
@@ -27,6 +29,21 @@ st.title("Bingo")
 # --------------------------------------------------
 
 SHEET_ID_SUCCES = "1rec6RNx7eViF3XxYovrVdGmsu22PXP0GoLDNVc0JNJg"
+
+# Le dossier "images/succes" est situé à la racine du projet,
+# comme dans la page Succès.
+BASE_DIR = Path(__file__).resolve().parent.parent
+DOSSIER_IMAGES_SUCCES = BASE_DIR / "images" / "succes"
+
+IMAGES_DEFAUT_SUCCES = {
+    "sport": "sport.png",
+    "dessin": "dessin.png",
+    "danse": "danse.png",
+    "creatif": "creatif.png",
+    "divers": "divers.png",
+    "bienetre": "bienetre.png",
+    "culture": "culture.png",
+}
 
 
 @st.cache_resource
@@ -54,6 +71,83 @@ def load_bingo_google_sheet():
     data = sheet.get_all_records()
 
     return pd.DataFrame(data)
+
+
+@st.cache_resource
+def get_sheet_objectif():
+
+    credentials = Credentials.from_service_account_info(
+        st.secrets["gcp_service_account"],
+        scopes=[
+            "https://www.googleapis.com/auth/spreadsheets"
+        ]
+    )
+
+    client = gspread.authorize(credentials)
+
+    return client.open_by_key(
+        SHEET_ID_SUCCES
+    ).worksheet("objectif")
+
+
+@st.cache_data(ttl=300)
+def load_objectif_google_sheet():
+
+    sheet = get_sheet_objectif()
+
+    data = sheet.get_all_records()
+
+    return pd.DataFrame(data)
+
+
+@st.cache_data
+def charger_images_succes():
+
+    images = {}
+
+    if not DOSSIER_IMAGES_SUCCES.exists():
+        return images
+
+    extensions_autorisees = {".png", ".jpg", ".jpeg", ".webp"}
+
+    for chemin in DOSSIER_IMAGES_SUCCES.iterdir():
+
+        if chemin.is_file() and chemin.suffix.lower() in extensions_autorisees:
+            try:
+                images[chemin.name] = chemin.read_bytes()
+            except OSError:
+                pass
+
+    return images
+
+
+def image_succes_en_data_uri(nom_image, categorie, images):
+
+    nom_fichier = ""
+
+    if nom_image is not None and not pd.isna(nom_image):
+        nom_fichier = Path(str(nom_image).strip()).name
+
+    contenu_image = images.get(nom_fichier) if nom_fichier else None
+
+    # Si l'image personnalisée n'existe pas, on utilise celle de la catégorie.
+    if contenu_image is None:
+        categorie_normalisee = (
+            str(categorie).strip().casefold()
+            if categorie is not None and not pd.isna(categorie)
+            else ""
+        )
+        nom_defaut = IMAGES_DEFAUT_SUCCES.get(categorie_normalisee, "")
+        contenu_image = images.get(nom_defaut) if nom_defaut else None
+        nom_fichier = nom_defaut
+
+    if contenu_image is None:
+        return ""
+
+    mime_type = mimetypes.guess_type(nom_fichier)[0] or "image/png"
+    contenu_base64 = base64.b64encode(contenu_image).decode("ascii")
+
+    return f"data:{mime_type};base64,{contenu_base64}"
 
 
 # --------------------------------------------------
@@ -154,10 +248,12 @@ if not annees_disponibles:
     st.warning("Aucune année disponible dans le Bingo.")
     st.stop()
 
-if not types_disponibles:
+# La catégorie Succès est proposée même si elle n'existe pas
+# dans la colonne Type de la feuille "bingo".
+if not any(t.casefold() == "succès" for t in types_disponibles):
+    types_disponibles.append("Succès")
 
-    st.warning("Aucun type disponible dans le Bingo.")
-    st.stop()
+types_disponibles = sorted(types_disponibles, key=str.casefold)
 
 
 # Sélection de l'année
@@ -201,19 +297,85 @@ with col_type:
 # APPLICATION DES FILTRES
 # --------------------------------------------------
 
-tableau = tableau[
-    (
-        pd.to_numeric(
-            tableau["Année"],
-            errors="coerce"
-        ) == annee_selectionnee
+if type_selectionne.casefold() == "succès":
+
+    try:
+        objectifs = load_objectif_google_sheet()
+
+    except Exception as erreur:
+        st.error(
+            f"Impossible de charger les objectifs depuis Google Sheets : {erreur}"
+        )
+        st.stop()
+
+    colonnes_objectif_attendues = ["nom", "bingo"]
+    colonnes_objectif_manquantes = [
+        colonne
+        for colonne in colonnes_objectif_attendues
+        if colonne not in objectifs.columns
+    ]
+
+    if colonnes_objectif_manquantes:
+        st.error(
+            "Colonnes manquantes dans la feuille « objectif » : "
+            + ", ".join(colonnes_objectif_manquantes)
+        )
+        st.stop()
+
+    # Seuls les objectifs dont la colonne "bingo" contient l'année
+    # sélectionnée sont affichés. Les cellules vides sont ignorées.
+    objectifs["annee_bingo"] = pd.to_numeric(
+        objectifs["bingo"],
+        errors="coerce"
     )
-    &
-    (
-        tableau["Type"].astype(str).str.strip()
-        == type_selectionne
+
+    objectifs = objectifs[
+        objectifs["annee_bingo"] == annee_selectionnee
+    ].copy()
+
+    images_succes = charger_images_succes()
+
+    lignes_succes = []
+
+    for _, objectif in objectifs.iterrows():
+
+        image_data_uri = image_succes_en_data_uri(
+            objectif.get("image", ""),
+            objectif.get("categorie", ""),
+            images_succes
+        )
+
+        lignes_succes.append({
+            "Année": annee_selectionnee,
+            "Type": "Succès",
+            "Numéro": "",
+            "Case": objectif.get("nom", ""),
+            "Titre": "",
+            "Auteur": "",
+            "Date": "",
+            "Image": image_data_uri,
+        })
+
+    tableau = pd.DataFrame(
+        lignes_succes,
+        columns=COLONNES_ATTENDUES
     )
-].copy()
+
+else:
+
+    tableau = tableau[
+        (
+            pd.to_numeric(
+                tableau["Année"],
+                errors="coerce"
+            ) == annee_selectionnee
+        )
+        &
+        (
+            tableau["Type"].astype(str).str.strip()
+            == type_selectionne
+        )
+    ].copy()
 
 
 # --------------------------------------------------
